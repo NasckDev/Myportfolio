@@ -353,6 +353,7 @@ export default function ContactPage() {
         </section>
         <Composer />
       </div>
+      <p className="small muted">Este site mede visitas de forma anônima: cidade, país, páginas vistas e tempo de uso. Sem cookies e sem guardar IP.</p>
     </div>
   );
 }

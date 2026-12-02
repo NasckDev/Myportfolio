@@ -2,8 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "npm ci",
-  "buildCommand": "npm run verify",
+  "buildCommand": "npm run verify && npm run db:migrate",
   "outputDirectory": "dist",
+  "crons": [{ "path": "/api/a/purge", "schedule": "0 6 * * *" }],
   "functions": {
     "api/coverlist.ts": { "maxDuration": 30 },
     "api/nba.ts": { "maxDuration": 30 }

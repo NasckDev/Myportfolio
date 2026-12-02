@@ -10,13 +10,15 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:api": "tsx --test api/_counters.test.ts",
+    "test:api": "tsx --test api/_counters.test.ts api/_analytics/collect.test.ts api/_painel/auth.test.ts",
     "test:e2e": "npm run build && playwright test",
+    "db:migrate": "tsx scripts/migrate.ts",
     "verify": "npm run lint && npm run test && npm run test:api && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "react": "^19.0.0",
