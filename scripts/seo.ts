@@ -109,7 +109,8 @@ export function personJsonLd(): string {
   return JSON.stringify(person).replace(/</g, "\\u003c");
 }
 
-const SNAPSHOT_CSS =
+/** CSS do retrato em texto; o hash dele está na CSP do vercel.json (conferido no build e em scripts/csp.test.ts). */
+export const SNAPSHOT_CSS =
   ".static-snapshot{max-width:760px;margin:0 auto;padding:48px 16px;font:16px/1.6 system-ui,sans-serif;color:#0F1114;background:#F6F6F2;animation:ss-show 0s 2.5s both}.static-snapshot h1{font-size:34px;line-height:1.2}.static-snapshot h2{font-size:22px;margin-top:28px}.static-snapshot ul{padding-left:20px;list-style:disc}.static-snapshot nav ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:12px}.static-snapshot a{color:inherit}@keyframes ss-show{from{visibility:hidden}to{visibility:visible}}";
 
 /** Monta o HTML de uma rota a partir do index.html gerado pelo Vite. */

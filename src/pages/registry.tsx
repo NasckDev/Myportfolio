@@ -1,5 +1,7 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { Route } from "@/data/routes";
+import { PageError } from "@/shell/PageError";
 
 type PageName = Route["name"];
 type PageModule = { default: ComponentType };
@@ -46,11 +48,18 @@ function lazyFor(name: PageName) {
 
 export function PageView({ route }: { route: Route }) {
   const Ready = loaded.get(route.name);
-  if (Ready) return <Ready />;
+  if (Ready)
+    return (
+      <ErrorBoundary fallback={<PageError />}>
+        <Ready />
+      </ErrorBoundary>
+    );
   const Lazy = lazyFor(route.name);
   return (
-    <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
-      <Lazy />
-    </Suspense>
+    <ErrorBoundary fallback={<PageError />}>
+      <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
+        <Lazy />
+      </Suspense>
+    </ErrorBoundary>
   );
 }

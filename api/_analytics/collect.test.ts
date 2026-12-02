@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allowInMemory, createCollectHandler, type CollectResponse } from "../a/collect.js";
+import { allowByIp, allowInMemory, createCollectHandler, RATE_SCRIPT, type CollectResponse } from "../a/collect.js";
 import { createPurgeHandler } from "../a/purge.js";
 import type { RequestLike } from "../_redis.js";
 import { deviceFrom, geoFrom, isBot, referrerHost } from "./context.js";
@@ -146,6 +146,83 @@ test("limite em memória segura o abuso quando o Redis cai", () => {
   assert.equal(allowInMemory("ip-hash-teste", now + 601_000), true);
 });
 
+test("limite em memória também tem teto diário por IP", () => {
+  let allowed = 0;
+  for (let window = 0; window < 12; window++) {
+    const now = 5_000_000 + window * 601_000;
+    for (let i = 0; i < 240; i++) if (allowInMemory("ip-hash-dia", now)) allowed += 1;
+  }
+  assert.equal(allowed, 2_000);
+  assert.equal(allowInMemory("ip-hash-dia", 5_000_000 + 86_400_000 + 1), true);
+});
+
+test("o teto global do dia só conta envio de IP dentro do limite", () => {
+  const ipCheck = RATE_SCRIPT.indexOf("if ip > tonumber(ARGV[3]) or ipDay > tonumber(ARGV[4]) then return 0 end");
+  const globalIncr = RATE_SCRIPT.indexOf("redis.call('INCR', KEYS[3])");
+  assert.ok(ipCheck > 0, "o script confere os limites do IP");
+  assert.ok(globalIncr > ipCheck, "o contador global só é incrementado depois de conferir o IP");
+  assert.ok(RATE_SCRIPT.indexOf("if day >= tonumber(ARGV[5]) then return 0 end") < globalIncr, "teto global conferido antes de contar");
+});
+
+function withRedisEnv(t: { after: (fn: () => void) => void }, values: Record<string, string | undefined>) {
+  const names = ["KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "COUNTER_SALT"] as const;
+  const original = Object.fromEntries(names.map((n) => [n, process.env[n]]));
+  const originalFetch = globalThis.fetch;
+  for (const n of names) delete process.env[n];
+  Object.assign(process.env, Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)));
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    for (const n of names) {
+      if (original[n] === undefined) delete process.env[n];
+      else process.env[n] = original[n];
+    }
+  });
+}
+
+test("allowByIp manda janela, dia do IP e dia global ao Redis e respeita a resposta", async (t) => {
+  withRedisEnv(t, { KV_REST_API_URL: "https://redis.example.com", KV_REST_API_TOKEN: "token-de-teste" });
+  const commands: unknown[][] = [];
+  const replies = [1, 0];
+  globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+    commands.push(JSON.parse(String(init?.body)));
+    return new Response(JSON.stringify({ result: replies.shift() }), { status: 200 });
+  }) as typeof fetch;
+  const request = { headers: { "x-real-ip": "198.51.100.9" } };
+  assert.equal(await allowByIp(request), true);
+  assert.equal(await allowByIp(request), false);
+  const [cmd, script, numKeys, windowKey, ipDayKey, dayKey, windowSeconds, ttl, limit, ipDaily, global] = commands[0]!;
+  assert.equal(cmd, "EVAL");
+  assert.equal(script, RATE_SCRIPT);
+  assert.equal(numKeys, 3);
+  assert.match(String(windowKey), /^adn:a:rl:[0-9a-f]{32}$/);
+  assert.match(String(ipDayKey), /^adn:a:ipday:[0-9a-f]{32}:\d{8}$/);
+  assert.match(String(dayKey), /^adn:a:day:\d{8}$/);
+  assert.deepEqual([windowSeconds, ttl, limit, ipDaily, global], [600, 172_800, 240, 2_000, 20_000]);
+  assert.ok(!JSON.stringify(commands).includes("198.51.100.9"), "o IP não vai em texto puro");
+});
+
+test("sem Redis configurado, allowByIp aplica o limite em memória", async (t) => {
+  withRedisEnv(t, {});
+  globalThis.fetch = (async () => {
+    throw new Error("não deveria chamar o Redis");
+  }) as typeof fetch;
+  const request = { headers: { "x-real-ip": "198.51.100.77" } };
+  let allowed = 0;
+  for (let i = 0; i < 260; i++) if (await allowByIp(request)) allowed += 1;
+  assert.equal(allowed, 240);
+});
+
+test("com o Redis fora, allowByIp cai no limite em memória e registra a falha", async (t) => {
+  withRedisEnv(t, { KV_REST_API_URL: "https://redis.example.com", KV_REST_API_TOKEN: "token-de-teste" });
+  const log = t.mock.method(console, "error", () => undefined);
+  globalThis.fetch = (async () => {
+    throw new Error("network down");
+  }) as typeof fetch;
+  assert.equal(await allowByIp({ headers: { "x-real-ip": "198.51.100.78" } }), true);
+  assert.equal(log.mock.callCount(), 1);
+  assert.ok(!String(log.mock.calls[0]!.arguments[0]).includes("198.51.100.78"));
+});
+
 test("limpeza só roda com o segredo do cron e apaga o que passou do prazo", async () => {
   const runs: Statement[][] = [];
   const handler = createPurgeHandler(() => ({ run: async (statements) => void runs.push(statements) }));
@@ -164,6 +241,25 @@ test("limpeza só roda com o segredo do cron e apaga o que passou do prazo", asy
     if (original === undefined) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = original;
   }
+});
+
+test("limpeza sem CRON_SECRET avisa no log, sem vazar nada, e continua 401", async (t) => {
+  const original = process.env.CRON_SECRET;
+  delete process.env.CRON_SECRET;
+  t.after(() => {
+    if (original !== undefined) process.env.CRON_SECRET = original;
+  });
+  const warn = t.mock.method(console, "warn", () => undefined);
+  const runs: Statement[][] = [];
+  const handler = createPurgeHandler(() => ({ run: async (statements) => void runs.push(statements) }));
+  const response = new MockResponse();
+  await handler({ method: "GET", headers: { authorization: "Bearer qualquer-coisa" } }, response);
+  assert.equal(response.statusCode, 401);
+  assert.equal(runs.length, 0);
+  assert.equal(warn.mock.callCount(), 1);
+  const message = String(warn.mock.calls[0]!.arguments[0]);
+  assert.match(message, /CRON_SECRET not configured/);
+  assert.ok(!message.includes("qualquer-coisa"));
 });
 
 test("etiqueta fora do formato é ignorada, não recusada", () => {

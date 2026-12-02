@@ -54,7 +54,9 @@ describe("integridade dos dados", () => {
     ];
     for (const u of all) expect(isHttps(u), u).toBe(true);
     expect(LINKS.cv.startsWith(SITE_URL)).toBe(true);
-    for (const id of ["coverlist", "garrafao"]) {
+    expect(PROJECTS.find((p) => p.id === "garrafao")!.links[0]![1]).toBe("https://garrafao-app.vercel.app");
+    expect(DESIGNS.find((d) => d.id === "garrafao")!.live).toBe("https://garrafao-app.vercel.app");
+    for (const id of ["coverlist"]) {
       expect(PROJECTS.find((p) => p.id === id)!.links[0]![1]).toBe(`${SITE_URL}/projetos/${id}/`);
       expect(DESIGNS.find((d) => d.id === id)!.live).toBe(`${SITE_URL}/projetos/${id}/`);
     }

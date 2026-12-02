@@ -8,12 +8,16 @@ import "./styles/components.css";
 import "./styles/cover.css";
 import "./styles/additions.css";
 import App from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { applyPrefs, getPrefs } from "./lib/prefs";
+import { PageError } from "./shell/PageError";
 
 applyPrefs(getPrefs());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary fallback={<PageError standalone />}>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

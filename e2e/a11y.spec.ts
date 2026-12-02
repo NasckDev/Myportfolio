@@ -12,13 +12,16 @@ for (const vp of VIEWPORTS) {
           await prepare(context);
           const errors = collectErrors(page);
           const res = await page.goto(route);
-          // Na Vercel a rota desconhecida recebe 404.html (status 404); o `vite preview` devolve o app (200).
-          expect(res?.status(), "status HTTP").toBeLessThan(route === "/nao-existe" ? 500 : 300);
+          // Como na Vercel, a rota desconhecida recebe 404.html com status 404 (e o Chrome registra esse 404 no console).
+          const missing = route === "/nao-existe";
+          expect(res?.status(), "status HTTP").toBe(missing ? 404 : 200);
           await expect(page.locator("main#conteudo h1").first()).toBeVisible();
           await scrollThrough(page);
           const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
           const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
           expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
+          const documentNotFound = errors.findIndex((e) => /status of 404/.test(e));
+          if (missing && documentNotFound >= 0) errors.splice(documentNotFound, 1);
           expect(errors).toEqual([]);
         });
       }

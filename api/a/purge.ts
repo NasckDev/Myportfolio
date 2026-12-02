@@ -33,7 +33,9 @@ function authorized(request: RequestLike, secret: string | undefined): boolean {
 export function createPurgeHandler(db: () => Db | null) {
   return async function purge(request: RequestLike, response: PurgeResponse) {
     response.setHeader("Cache-Control", "no-store");
-    if (!authorized(request, process.env.CRON_SECRET)) return response.status(401).end();
+    const secret = process.env.CRON_SECRET;
+    if (!secret) console.warn("[api/a/purge] CRON_SECRET not configured: the retention purge cannot run");
+    if (!authorized(request, secret)) return response.status(401).end();
     const database = db();
     if (!database) return response.status(204).end();
     try {

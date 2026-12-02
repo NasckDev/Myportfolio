@@ -101,11 +101,11 @@ export function createCallback(fetcher: FetchLike = (input, init) => fetch(input
   };
 }
 
-/** GET /api/painel/me: quem está logado (ou 401). */
+/** GET /api/painel/me: quem está logado. Deslogado é um estado normal da tela de login: 200 com ok false. */
 export function me(request: AuthRequest, response: AuthResponse) {
   noStore(response);
   const session = currentSession(request);
-  if (!session) return response.status(401).json({ ok: false });
+  if (!session) return response.status(200).json({ ok: false });
   response.status(200).json({ ok: true, login: session.login });
 }
 

@@ -115,3 +115,8 @@ button.pn-bar:hover,button.pn-bar:focus-visible{background:var(--soft)}
 .pn-login-note{font-size:13.5px; color:var(--muted); text-align:center}
 .pn-back{justify-self:center; margin:6px 0 20px; font-size:14px; color:var(--muted); text-decoration:underline; text-underline-offset:3px}
 .pn-back:hover{color:var(--ink)}
+
+.pn-noscript{width:min(100% - 32px,440px); margin:max(24px,12vh) auto; padding:24px; display:grid; gap:14px; background:var(--card); border:1px solid var(--line); border-radius:var(--r-xl)}
+.pn-noscript h1{font-stretch:62%; font-weight:800; font-size:clamp(40px,11vw,56px); line-height:.9; text-transform:uppercase}
+.pn-noscript p{color:var(--muted); font-size:16.5px; line-height:1.5}
+.pn-noscript a{color:var(--ink); font-weight:700}

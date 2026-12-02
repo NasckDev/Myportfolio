@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PROJECTS, projectPath } from "@/data/projects";
 import { metaFor } from "@/data/routes";
 import { SITE_URL } from "@/data/site";
@@ -135,9 +136,11 @@ export function Shell() {
       <BackToTop />
       <Toast />
       {analyticsOn ? (
-        <Suspense fallback={null}>
-          <VercelInsights />
-        </Suspense>
+        <ErrorBoundary fallback={null} reloadOnChunkError={false}>
+          <Suspense fallback={null}>
+            <VercelInsights />
+          </Suspense>
+        </ErrorBoundary>
       ) : null}
     </div>
   );
