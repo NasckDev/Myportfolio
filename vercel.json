@@ -4,7 +4,10 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run verify && npm run db:migrate",
   "outputDirectory": "dist",
-  "redirects": [{ "source": "/projetos/garrafao/:path*", "destination": "https://garrafao-app.vercel.app/", "permanent": false }],
+  "redirects": [
+    { "source": "/projetos/garrafao/", "destination": "https://garrafao-app.vercel.app/", "permanent": false },
+    { "source": "/projetos/garrafao/:path*", "destination": "https://garrafao-app.vercel.app/", "permanent": false }
+  ],
   "crons": [
     {
       "path": "/api/a/purge",
