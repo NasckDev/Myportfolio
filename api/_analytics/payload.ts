@@ -9,7 +9,7 @@ export const SITE_ORIGINS: Readonly<Record<string, readonly string[]>> = {
   fiscotrack: [PORTFOLIO_ORIGIN],
   nasckui: [PORTFOLIO_ORIGIN],
   coverlist: [PORTFOLIO_ORIGIN],
-  garrafao: [PORTFOLIO_ORIGIN, "https://garrafao.vercel.app"],
+  garrafao: [PORTFOLIO_ORIGIN, "https://garrafao-app.vercel.app"],
 };
 
 /** Eventos aceitos por site. Nome fora da lista é recusado, para o painel não acumular nomes soltos. */
