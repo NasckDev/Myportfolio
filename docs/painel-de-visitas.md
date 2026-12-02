@@ -108,6 +108,16 @@ Código: `api/_painel/session.ts` (cookie assinado), `api/_painel/auth.ts` (logi
 
 ## 6. Telas do painel
 
+Código da tela: `painel/index.html` (entrada própria do Vite, fora do app principal e sem o script de visitas) e `src/painel/*`. Os dados vêm de uma rota só, `api/painel/dados.ts`:
+
+| Pedido | O que devolve |
+| --- | --- |
+| `GET ?vista=resumo&de=&ate=&site=&pais=&cidade=&origem=&etiqueta=&aparelho=` | Números, visitas por dia, rankings, páginas, eventos, as 200 visitas mais recentes e as opções dos filtros |
+| `GET ?vista=visita&id=` | Linha do tempo da visita e as outras visitas da mesma pessoa |
+| `GET ?vista=etiquetas` / `POST ?vista=etiquetas` | Links com etiqueta; criar exige JSON e origem `https://nasck.vercel.app` |
+
+Os filtros viram parâmetros da consulta (`api/_painel/queries.ts`), o período máximo é de 400 dias e tudo roda numa transação só de leitura. Sem a sessão do dono, a resposta é 401.
+
 - **Filtros no topo**, guardados na URL para voltar ao mesmo recorte:
   - período: hoje, 7 dias, 30 dias ou intervalo livre;
   - site/app;

@@ -28,6 +28,14 @@ export default defineConfig({
     },
   },
   base: process.env.VITE_BASE_PATH || "/",
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        painel: fileURLToPath(new URL("./painel/index.html", import.meta.url)),
+      },
+    },
+  },
   server: { port: 5180, strictPort: true },
   preview: { port: 5181, strictPort: true },
 });

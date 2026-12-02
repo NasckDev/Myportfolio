@@ -124,7 +124,7 @@ export function parsePayload(body: unknown): Payload | null {
   if (typeof data !== "object" || data === null || Array.isArray(data)) return null;
   const raw = data as Record<string, unknown>;
 
-  const site = typeof raw.site === "string" && Object.hasOwn(SITE_ORIGINS, raw.site) ? raw.site : null;
+  const site = typeof raw.site === "string" && Object.prototype.hasOwnProperty.call(SITE_ORIGINS, raw.site) ? raw.site : null;
   const visitor = uuid(raw.v);
   const session = uuid(raw.s);
   if (!site || !visitor || !session) return null;

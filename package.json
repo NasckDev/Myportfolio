@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:api": "tsx --test api/_counters.test.ts api/_analytics/collect.test.ts api/_painel/auth.test.ts",
+    "test:api": "tsx --test api/_counters.test.ts api/_analytics/collect.test.ts api/_painel/auth.test.ts api/_painel/data.test.ts",
     "test:e2e": "npm run build && playwright test",
     "db:migrate": "tsx scripts/migrate.ts",
     "verify": "npm run lint && npm run test && npm run test:api && npm run build"
