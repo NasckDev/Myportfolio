@@ -92,6 +92,26 @@ button.pn-bar:hover,button.pn-bar:focus-visible{background:var(--soft)}
 .pn-tag-form .btn{min-height:42px; flex:none}
 .pn-message{min-height:1.5em; font-size:14px; font-weight:560; word-break:break-all}
 
-.pn-login{min-height:100vh; display:grid; place-items:center; padding:24px 16px}
-.pn-login-card{width:min(100%,420px); background:var(--card); border:1px solid var(--line); border-radius:var(--r-xl); padding:28px 24px; display:grid; gap:14px; justify-items:start}
-.pn-back{text-decoration:underline; text-underline-offset:3px}
+.pn-login{min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:24px 16px}
+.pn-login-card{width:min(100%,440px); background:var(--card); border:1px solid var(--line); border-radius:var(--r-xl); overflow:hidden; display:grid}
+.pn-login-art{position:relative; background:var(--tile); height:168px; padding:18px 20px 0; display:flex; flex-direction:column; justify-content:space-between}
+.pn-login-art .lg-bg{fill:var(--on-tile)}
+.pn-login-art .lg-n{stroke:var(--tile)}
+.pn-login-logo{width:36px; height:36px}
+.pn-login-bars{display:flex; align-items:flex-end; gap:3px; height:96px}
+.pn-login-bars span{flex:1 1 0; background:var(--accent); border-radius:3px 3px 0 0; opacity:.35; transform-origin:bottom; animation:pn-rise .7s var(--ease) both}
+.pn-login-bars span:nth-last-child(-n+6){opacity:1}
+@keyframes pn-rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){ .pn-login-bars span{animation:none} }
+:root[data-motion="soft"] .pn-login-bars span{animation:none}
+.pn-login-body{padding:24px 24px 8px; display:grid; gap:14px}
+.pn-login-title{font-stretch:62%; font-weight:800; font-size:clamp(44px,12vw,60px); line-height:.88; text-transform:uppercase; letter-spacing:-.005em}
+.pn-login-lead{color:var(--muted); font-size:16.5px; line-height:1.5; max-width:34ch}
+.pn-gh{display:flex; align-items:center; justify-content:center; gap:12px; min-height:54px; border-radius:var(--pill); background:var(--ink); color:var(--on-ink); font-weight:700; font-size:16.5px; margin-top:6px; transition:transform .2s var(--ease),box-shadow .2s}
+.pn-gh:hover{box-shadow:0 0 0 4px var(--soft)}
+.pn-gh:active{transform:scale(.98)}
+.pn-gh[aria-busy="true"]{opacity:.8; cursor:progress}
+.pn-gh-mark{width:22px; height:22px; fill:currentColor; flex:none}
+.pn-login-note{font-size:13.5px; color:var(--muted); text-align:center}
+.pn-back{justify-self:center; margin:6px 0 20px; font-size:14px; color:var(--muted); text-decoration:underline; text-underline-offset:3px}
+.pn-back:hover{color:var(--ink)}
