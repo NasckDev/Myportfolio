@@ -231,9 +231,9 @@ test("coleta grava a visita com cidade, país e aparelho e responde 204 com CORS
 
 test("preflight responde só para origens conhecidas", async () => {
   const { call } = setup();
-  const known = await call({ method: "OPTIONS", headers: { origin: "https://garrafao.vercel.app" } });
+  const known = await call({ method: "OPTIONS", headers: { origin: "https://garrafao-app.vercel.app" } });
   assert.equal(known.statusCode, 204);
-  assert.equal(known.headers.get("access-control-allow-origin"), "https://garrafao.vercel.app");
+  assert.equal(known.headers.get("access-control-allow-origin"), "https://garrafao-app.vercel.app");
   const unknown = await call({ method: "OPTIONS", headers: { origin: "https://evil.example" } });
   assert.equal(unknown.headers.has("access-control-allow-origin"), false);
 });
@@ -244,7 +244,7 @@ test("coleta recusa método, tamanho, corpo inválido e origem que não é do si
   assert.equal((await call(post(pageview(), { "content-type": "application/json" }))).statusCode, 415);
   assert.equal((await call(post(pageview(), { "content-length": String(MAX_BODY_BYTES + 1) }))).statusCode, 413);
   assert.equal((await call(post("{}"))).statusCode, 400);
-  assert.equal((await call(post(pageview(), { origin: "https://garrafao.vercel.app" }))).statusCode, 403);
+  assert.equal((await call(post(pageview(), { origin: "https://garrafao-app.vercel.app" }))).statusCode, 403);
   assert.equal((await call(post(pageview(), { origin: "https://evil.example" }))).statusCode, 403);
   const noOrigin = post(pageview());
   delete noOrigin.headers!.origin;
