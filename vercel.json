@@ -4,6 +4,7 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run verify && npm run db:migrate",
   "outputDirectory": "dist",
+  "regions": ["gru1"],
   "redirects": [
     { "source": "/projetos/garrafao/", "destination": "https://garrafao-app.vercel.app/", "permanent": false },
     { "source": "/projetos/garrafao/:path*", "destination": "https://garrafao-app.vercel.app/", "permanent": false }
