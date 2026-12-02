@@ -21,7 +21,7 @@ Validação (é o buildCommand da Vercel, sem navegador):
 npm run verify     # ESLint + Vitest + testes das Functions + build com pré-render
 ```
 
-E2E com Playwright e axe (320 a 1920 px, temas claro e escuro), contra o `vite preview` do build:
+E2E com Playwright e axe (320 a 1920 px, temas claro e escuro), contra o build servido por `scripts/serve-dist.ts` (porta 5183), que aplica os cabeçalhos do `vercel.json`, CSP inclusive. Com `CSP_LIVE_API=https://nasck.vercel.app`, as demos usam a API publicada:
 
 ```bash
 npx playwright install chromium   # uma vez
@@ -38,7 +38,7 @@ npm run test:e2e
 - `scripts/prerender.ts` + `scripts/seo.ts`: depois do build, geram `index.html` por rota (título, descrição, canonical, Open Graph/Twitter, JSON-LD e o conteúdo em texto), `404.html`, `robots.txt`, `sitemap.xml` e `llms.txt`.
 - `scripts/projectMedia.ts` + `src/lib/media.ts`: leitor da convenção de mídia dos projetos (abaixo).
 - `e2e/`: Playwright + @axe-core/playwright.
-- `api/`: Vercel Functions (`visits.ts`, `votes.ts`; helpers em `_redis.ts`).
+- `api/`: Vercel Functions (`visits.ts`, helpers em `_redis.ts`; coleta e painel de visitas em `a/` e `painel/`; `404.ts` responde JSON para rota de API desconhecida).
 - `public/projetos/<slug>/`: demos dos apps, publicadas pelos próprios repositórios.
 
 ## Mídia dos projetos
@@ -54,6 +54,8 @@ Só entram arquivos que existem. Sem `og.jpg`, o estudo de caso usa `/og-image.j
 ## Deploy na Vercel
 
 O `vercel.json` instala com `npm ci`, roda `npm run verify` e publica `dist/`. O envio automático do Contato usa o FormSubmit, sem conta nem variável: o primeiro envio manda ao e-mail de `src/data/site.ts` um pedido de ativação, e as mensagens passam a chegar depois do clique em "Activate Form". Variáveis opcionais: `VITE_ENABLE_PROD_ANALYTICS=true` e as do Redis do contador (`KV_REST_API_URL`/`KV_REST_API_TOKEN`). Veja `.env.example`.
+
+CSP: cada área tem a sua no `vercel.json` (site, `/painel`, `/api`, cada demo em `/projetos/<slug>/`, `/vespera` e `/web-design`). Script ou estilo inline novo precisa do hash na CSP da área: o pré-render confere todo HTML do `dist/` e o build falha listando o hash que falta. As demos só alcançam a própria pasta e a própria API (`connect-src` por caminho, em `https://nasck.vercel.app`); num deploy de preview, em outro domínio, as chamadas de API das demos ficam bloqueadas.
 
 ## Versões anteriores
 

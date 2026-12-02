@@ -1,11 +1,13 @@
 /**
  * Roda depois do `vite build`. Gera um index.html por rota (título, descrição, canonical,
  * Open Graph/Twitter, JSON-LD e o conteúdo em texto), 404.html, robots.txt, sitemap.xml e llms.txt.
- * Confere no fim que a página /projetos e as demos em /projetos/<slug>/ convivem em dist/.
+ * Confere no fim que a página /projetos e as demos em /projetos/<slug>/ convivem em dist/ e que a CSP do vercel.json
+ * cobre os scripts e estilos inline de cada HTML (inline novo sem hash na CSP quebra o build, não o site).
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Route } from "../src/data/routes.ts";
+import { checkDist } from "./csp.ts";
 import { readProjectMedia } from "./projectMedia.ts";
 import { allRoutes, buildPage, llmsTxt, outputFile, robotsTxt, sitemapXml } from "./seo.ts";
 
@@ -44,7 +46,10 @@ function main(): void {
   for (const slug of slugs) {
     if (!existsSync(join(demos, slug, "index.html"))) console.warn(`prerender: a demo dist/projetos/${slug}/ não tem index.html`);
   }
-  console.log(`prerender: ${routes.length} páginas (${routes.length - 1} rotas + 404), sitemap, robots e llms.txt. Demos em /projetos/: ${slugs.join(", ") || "nenhuma"}`);
+  const csp = checkDist(DIST);
+  if (csp.length) throw new Error(`prerender: a CSP do vercel.json não cobre o inline destes HTML:\n${csp.join("\n")}`);
+
+  console.log(`prerender: ${routes.length} páginas (${routes.length - 1} rotas + 404), sitemap, robots e llms.txt. Demos em /projetos/: ${slugs.join(", ") || "nenhuma"}. CSP conferida.`);
 }
 
 main();

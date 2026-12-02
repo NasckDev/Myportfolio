@@ -4,23 +4,163 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run verify && npm run db:migrate",
   "outputDirectory": "dist",
-  "crons": [{ "path": "/api/a/purge", "schedule": "0 6 * * *" }],
+  "redirects": [{ "source": "/projetos/garrafao/:path*", "destination": "https://garrafao-app.vercel.app/", "permanent": false }],
+  "crons": [
+    {
+      "path": "/api/a/purge",
+      "schedule": "0 6 * * *"
+    }
+  ],
   "functions": {
-    "api/coverlist.ts": { "maxDuration": 30 },
-    "api/nba.ts": { "maxDuration": 30 }
+    "api/coverlist.ts": {
+      "maxDuration": 30
+    },
+    "api/nba.ts": {
+      "maxDuration": 30
+    }
   },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/404"
+    }
+  ],
   "headers": [
     {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/api/painel/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        }
+      ]
+    },
+    {
       "source": "/painel(.*)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        }
+      ]
+    },
+    {
+      "source": "/((?!api/|painel|projetos/(?:coverlist|fiscotrack|garrafao|insighthub|nasck-ui|opsflow)|vespera|web-design).*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-Ji3BWu58uIOPfXAwlRFVSxPXLShI5uFlTIh1k4vcXP4='; style-src 'self' 'sha256-IA2l33Vwjc6kmEuh7RoisVZqaitewrrEC3au+OE5VuM='; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://formsubmit.co https://nasck.vercel.app/api/a/collect; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co; frame-ancestors 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/projetos/coverlist(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: https://*.dzcdn.net https://*.deezer.com https://*.mzstatic.com https://*.apple.com; connect-src https://nasck.vercel.app/projetos/coverlist/ https://nasck.vercel.app/api/coverlist; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/projetos/fiscotrack(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-zSgTZ/DPEQ5ImJw4tH54o4SiIrGOl8dq3LZUB+j5Wn4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; connect-src https://nasck.vercel.app/projetos/fiscotrack/; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/projetos/garrafao(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; connect-src https://nasck.vercel.app/projetos/garrafao/ https://nasck.vercel.app/api/nba https://nasck.vercel.app/api/a/collect; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/projetos/insighthub(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-I4ceBeKbpC0RYJnOVBcYkp+qJmO5JSDrEV1Ve2f2plE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; connect-src https://nasck.vercel.app/projetos/insighthub/; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/projetos/nasck-ui(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-5462x8nLELd5pJgitDo2g2elVZ+1Z8f/aRf+9+Ws48c=' 'sha256-gK9uYOhqz7pAZRBuynmjs0JYPF2/05Ujv3kB535/Ujo=' 'sha256-alsTMcmQoYpdgl4XZS6SaBOKag7Z698VIxNCSjd3k0c=' 'sha256-dGuiJ47TH4tQAHV48ShI7wFfBdq7+AB8PDOqkrEK/rg=' 'sha256-ERSiwBtLT3vcJ78YqPlGSHwFQS/7tI0Sa7CVuSULVLI=' 'sha256-Un2aj+0Q+lblaya9xlYL9z8aWsN++zvOK7yqn3ROg/Y=' 'sha256-9uH6lxIMkZ9BbH/KGU7cX3qG7DCarU5zjDI96iEvyQA=' 'sha256-1pKwVQSPbS2izSj7W8RJQl/x0MTPVnKFEhIT8MQvmPE=' 'sha256-aMsHNQH/RJOBkwctNgDMk347cL4YXqHTQt/3RnzlHNE=' 'sha256-cjDHLzXC56HEakTbHHdDdvylctbh43WWjRjskUrGOmU=' 'sha256-fpBldYX8ZciTdIF4NfvvJvQe3wdFT+aa1bp9ON2luyk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; connect-src https://nasck.vercel.app/projetos/nasck-ui/; frame-src https://nasck.vercel.app/projetos/nasck-ui/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/projetos/opsflow(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-wXQGhDLg2w/GEeeSfg8ySqyOTkh/T8X0ZJ/SpMliPzU=' 'sha256-7H2MTTJ/1miBp05CE7knlkxnjYnuafwMmUmoZdwbnGk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; connect-src https://nasck.vercel.app/projetos/opsflow/; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/vespera(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-/x7W7R75k8Roq0WaVRQX9blP4OufE5xbAdzklGxsgpw=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' blob:; connect-src https://nasck.vercel.app/vespera/; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/web-design(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' blob:; connect-src https://nasck.vercel.app/web-design/ https://api.inaturalist.org https://unpkg.com https://cdn.jsdelivr.net; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        }
+      ]
     },
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        }
       ]
     }
   ]

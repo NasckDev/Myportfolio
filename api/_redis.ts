@@ -13,8 +13,6 @@ export interface ResponseLike<T> {
 }
 
 const REQUEST_TIMEOUT_MS = 4_000;
-/** Corpo maior que isto é recusado sem ser lido; o maior payload válido é {"vote":"down"}. */
-export const MAX_BODY_BYTES = 1024;
 export const KEY_PREFIX = "adn:";
 
 /**
@@ -76,16 +74,10 @@ function hashSecret(): string {
 
 /**
  * Identificador anônimo do visitante: HMAC-SHA256 do IP com um segredo do servidor (nada é guardado em texto puro).
- * O user-agent fica de fora de propósito: trocar de navegador não pode virar "outra pessoa" para votos e visitas.
+ * O user-agent fica de fora de propósito: trocar de navegador não pode virar "outra pessoa" na contagem de visitas.
  */
 export function visitorId(request: RequestLike) {
   return createHmac("sha256", hashSecret()).update(clientIp(request)).digest("hex").slice(0, 32);
-}
-
-/** Corpo declarado acima do limite: recusado antes de qualquer trabalho. */
-export function bodyTooLarge(request: RequestLike) {
-  const length = Number(header(request, "content-length") || 0);
-  return Number.isFinite(length) && length > MAX_BODY_BYTES;
 }
 
 /** Registra a falha no log da função, sem dados do visitante, para não virar erro silencioso. */

@@ -176,7 +176,7 @@ test.describe("abertura", () => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });
     await prepare(ctx, { skipBoot: false });
     const page = await ctx.newPage();
-    await page.goto("http://localhost:5181/");
+    await page.goto("http://localhost:5183/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByTestId("boot")).toHaveCount(0);
     await ctx.close();

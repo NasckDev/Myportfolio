@@ -51,13 +51,13 @@ const summary: Summary = {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-function mockApi(loggedIn: boolean) {
+function mockApi(loggedIn: boolean, meStatus = 200) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string) => {
       calls.push(input);
-      if (input.startsWith("/api/painel/me")) return loggedIn ? json({ ok: true, login: "NasckDev" }) : json({ ok: false }, 401);
+      if (input.startsWith("/api/painel/me")) return loggedIn ? json({ ok: true, login: "NasckDev" }) : json({ ok: false }, meStatus);
       if (input.includes("vista=resumo")) return json({ ok: true, ...summary });
       if (input.includes("vista=etiquetas")) return json({ ok: true, tags: [] });
       if (input.includes("vista=visita"))
@@ -79,6 +79,16 @@ describe("painel", () => {
     expect(await screen.findByRole("link", { name: "Entrar com GitHub" })).toHaveAttribute("href", "/api/painel/login");
     expect(screen.getByRole("alert")).toHaveTextContent("não tem acesso");
     expect(calls.some((url) => url.includes("/dados"))).toBe(false);
+  });
+
+  it("deslogado (200 com ok false) e resposta antiga com 401 levam à tela de login", async () => {
+    for (const status of [200, 401]) {
+      const calls = mockApi(false, status);
+      const { unmount } = render(<PainelApp />);
+      expect(await screen.findByRole("link", { name: "Entrar com GitHub" })).toBeInTheDocument();
+      expect(calls.some((url) => url.includes("/dados"))).toBe(false);
+      unmount();
+    }
   });
 
   it("logado mostra os números, o gráfico e as visitas, com texto de fora sempre como texto", async () => {

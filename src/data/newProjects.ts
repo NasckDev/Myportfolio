@@ -93,7 +93,7 @@ export const GARRAFAO: Project = {
   tests: testsText("garrafao", "O handler roda no MSW nos testes de componente, e uma varredura confere o layout de 320 a 1920 px."),
   counts: proofs("garrafao", [["15", "operações no proxy, todas com cache próprio"]]),
   links: [
-    ["Acessar a demonstração", demoUrl("garrafao")],
+    ["Abrir o app", "https://garrafao-app.vercel.app"],
     ["Código-fonte", "https://github.com/NasckDev/garrafao"],
   ],
   pitch: "A NBA ao vivo, com as cores do seu time.",
@@ -127,7 +127,7 @@ export const NEW_DESIGNS: readonly DesignStudy[] = [
     alt: "Tela do Garrafão no tema escuro: cartão de um jogador com a foto, o número da camisa e suas médias por jogo",
     text: "Painel de jogadores em que cada atleta recolore a página com as cores do seu time. Inclui busca, filtro por posição, placares, classificação, prêmios da temporada e atalhos de teclado.",
     tools: ["Tema dinâmico", "Visualização de dados", "Atalhos de teclado", "APIs públicas"],
-    live: demoUrl("garrafao"),
+    live: "https://garrafao-app.vercel.app",
     caseId: "garrafao",
   },
 ];

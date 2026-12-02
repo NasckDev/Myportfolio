@@ -38,8 +38,9 @@ POST nasck.vercel.app/api/a/collect   (api/a/collect.ts)
    ├─ eventos só da lista do site (SITE_EVENTS em api/_analytics/payload.ts)
    ├─ caminho sem query; segmentos com cara de id longo ou token viram ":id"; caracteres de controle removidos
    ├─ robôs descartados pelo user agent; o script não roda em navegador automatizado (navigator.webdriver)
-   ├─ limite de 240 envios a cada 10 min por IP (só o hash HMAC, via Upstash) e teto global de 20 mil por dia;
-   │  com o Redis fora, vale um limite em memória por instância
+   ├─ limite de 240 envios a cada 10 min e 2 mil por dia por IP (só o hash HMAC, via Upstash) e teto global de
+   │  20 mil por dia, que só conta envios de IP dentro do limite; com o Redis fora ou sem configurar, vale um
+   │  limite em memória por instância
    ├─ geolocalização pelos cabeçalhos da Vercel
    └─ grava no Postgres: toda alteração exige que a sessão seja do mesmo visitante e do mesmo site,
       e o tempo de uso nunca passa do tempo real desde o início da sessão
@@ -49,7 +50,7 @@ A revisão de segurança de 01/12/2026 não achou nada crítico. Os ajustes que 
 
 Para o painel, uma regra obrigatória: caminho, origem, utm e propriedades são texto vindo de fora. Devem ser mostrados sempre como texto, nunca como HTML nem como `href`. Num export para CSV, valores que começam com `=`, `+`, `-` ou `@` recebem um `'` na frente.
 
-Os contadores públicos de visitas e curtidas do portfólio (Upstash, `api/visits.ts` e `api/votes.ts`) continuam como estão. O painel é um registro à parte, mais detalhado.
+O contador público de visitas do portfólio (Upstash, `api/visits.ts`) continua como está; o de curtidas (`api/votes.ts`) foi removido em 02/12/2026 porque nenhuma página o usava. O painel é um registro à parte, mais detalhado.
 
 ## 3. Banco (Postgres da Marketplace da Vercel)
 

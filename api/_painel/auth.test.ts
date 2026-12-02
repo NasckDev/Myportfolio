@@ -127,18 +127,19 @@ test("GitHub fora do ar vira erro sem sessão", async () => {
 test("me aceita só cookie assinado, dentro do prazo e do dono", () => {
   const future = Math.floor(Date.now() / 1000) + 3600;
   const valid = encodeSession({ sub: OWNER_GITHUB_ID, login: "NasckDev", exp: future }, SECRET);
-  const cases: [string | undefined, number][] = [
-    [valid, 200],
-    [undefined, 401],
-    [`${valid.split(".")[0]}.assinatura-falsa`, 401],
-    [encodeSession({ sub: OWNER_GITHUB_ID, login: "NasckDev", exp: future }, "x".repeat(48)), 401],
-    [encodeSession({ sub: OWNER_GITHUB_ID, login: "NasckDev", exp: 1 }, SECRET), 401],
-    [encodeSession({ sub: "1", login: "outra", exp: future }, SECRET), 401],
+  const cases: [string | undefined, unknown][] = [
+    [valid, { ok: true, login: "NasckDev" }],
+    [undefined, { ok: false }],
+    [`${valid.split(".")[0]}.assinatura-falsa`, { ok: false }],
+    [encodeSession({ sub: OWNER_GITHUB_ID, login: "NasckDev", exp: future }, "x".repeat(48)), { ok: false }],
+    [encodeSession({ sub: OWNER_GITHUB_ID, login: "NasckDev", exp: 1 }, SECRET), { ok: false }],
+    [encodeSession({ sub: "1", login: "outra", exp: future }, SECRET), { ok: false }],
   ];
-  for (const [value, status] of cases) {
+  for (const [value, body] of cases) {
     const response = new MockResponse();
     me({ method: "GET", headers: value ? { cookie: `x=1; ${SESSION_COOKIE}=${value}` } : {} }, response);
-    assert.equal(response.statusCode, status, String(value));
+    assert.equal(response.statusCode, 200, "deslogado não é erro: sem 401 sujando o console");
+    assert.deepEqual(response.body, body, String(value));
     assert.equal(response.headers.get("cache-control"), "no-store");
   }
 });
@@ -148,7 +149,7 @@ test("sem PAINEL_SESSION_SECRET ninguém entra", () => {
   delete process.env.PAINEL_SESSION_SECRET;
   const response = new MockResponse();
   me({ method: "GET", headers: { cookie: `${SESSION_COOKIE}=${valid}` } }, response);
-  assert.equal(response.statusCode, 401);
+  assert.deepEqual(response.body, { ok: false });
 });
 
 test("logout só por POST e apaga o cookie", () => {

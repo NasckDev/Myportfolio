@@ -4,6 +4,9 @@
 export const UPSTREAM_TIMEOUT_MS = 8_000;
 /** Maior resposta aceita de uma origem (playlist de 100 faixas do Deezer tem ~160 KB). */
 export const MAX_UPSTREAM_BYTES = 2_000_000;
+/** Hosts que o fetchJson chama e para onde aceita ser redirecionado (sempre https). */
+export const UPSTREAM_HOSTS: ReadonlySet<string> = new Set(["api.deezer.com", "itunes.apple.com", "rss.marketingtools.apple.com", "open.spotify.com"]);
+export const MAX_REDIRECTS = 3;
 
 export type UpstreamFailure = "timeout" | "http" | "invalid" | "not_found" | "quota";
 
@@ -31,8 +34,45 @@ export type FetchLike = (input: string, init?: { signal?: AbortSignal; headers?:
   ok: boolean;
   status: number;
   headers: { get(name: string): string | null };
+  body?: ReadableStream<Uint8Array> | null;
   text(): Promise<string>;
 }>;
+
+type UpstreamResponse = Awaited<ReturnType<FetchLike>>;
+
+function allowedUrl(raw: string, base?: string): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw, base);
+    return url.protocol === "https:" && UPSTREAM_HOSTS.has(url.hostname) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Lê o corpo parando no limite: o Content-Length pode faltar ou mentir. */
+async function readLimited(upstream: string, response: UpstreamResponse, limit: number): Promise<string> {
+  if (!response.body) {
+    const text = await response.text();
+    if (text.length > limit) throw new UpstreamError(upstream, "invalid", "too large");
+    return text;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => undefined);
+      throw new UpstreamError(upstream, "invalid", "too large");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
 
 export interface UpstreamOptions {
   fetch?: FetchLike;
@@ -122,16 +162,24 @@ export async function fetchRedirect(upstream: string, url: string, options: Upst
  */
 export async function fetchJson(upstream: string, url: string, options: UpstreamOptions = {}): Promise<unknown> {
   const doFetch = options.fetch ?? (globalThis.fetch as unknown as FetchLike);
+  let current = allowedUrl(url);
+  if (!current) throw new UpstreamError(upstream, "invalid", "host not allowed");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? UPSTREAM_TIMEOUT_MS);
   try {
-    const response = await doFetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
+    let response: UpstreamResponse;
+    for (let hop = 0; ; hop++) {
+      response = await doFetch(current, { signal: controller.signal, redirect: "manual", headers: { Accept: "application/json" } });
+      if (response.status < 300 || response.status >= 400) break;
+      const next = allowedUrl(response.headers.get("location") ?? "", current);
+      if (!next || hop >= MAX_REDIRECTS) throw new UpstreamError(upstream, "invalid", "redirect not allowed");
+      current = next;
+    }
     if (response.status === 404) throw new UpstreamError(upstream, "not_found", "http 404");
     if (!response.ok) throw new UpstreamError(upstream, "http", `http ${response.status}`, response.status);
     const length = Number(response.headers.get("content-length") || 0);
     if (length > MAX_UPSTREAM_BYTES) throw new UpstreamError(upstream, "invalid", "too large");
-    const body = await response.text();
-    if (body.length > MAX_UPSTREAM_BYTES) throw new UpstreamError(upstream, "invalid", "too large");
+    const body = await readLimited(upstream, response, MAX_UPSTREAM_BYTES);
     try {
       return JSON.parse(body) as unknown;
     } catch {

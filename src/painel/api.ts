@@ -119,12 +119,13 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return body;
 }
 
-/** Login da sessão atual ou null. */
+/** Login da sessão atual ou null (a API responde 200 com ok false para quem não está logado). */
 export async function fetchMe(): Promise<string | null> {
   const response = await fetch("/api/painel/me", { credentials: "same-origin" });
   if (!response.ok) return null;
-  const body = (await response.json().catch(() => null)) as { login?: string } | null;
-  return body?.login ?? "";
+  const body = (await response.json().catch(() => null)) as { ok?: boolean; login?: string } | null;
+  if (body?.ok !== true) return null;
+  return typeof body.login === "string" ? body.login : "";
 }
 
 export const fetchSummary = (query: string) => request<Summary>(`${DATA}?vista=resumo&${query}`);
