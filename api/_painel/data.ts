@@ -1,6 +1,6 @@
 import type { PainelDb, Row } from "../_db.js";
 import type { AuthRequest, AuthResponse } from "./auth.js";
-import { parseFilters, parseNewTag, SUMMARY_KEYS, summaryStatements, TAGS_STATEMENT, validId, visitStatements } from "./queries.js";
+import { ACCOUNTS_KEYS, accountsStatements, parseFilters, parseNewTag, SUMMARY_KEYS, summaryStatements, TAGS_STATEMENT, validId, visitStatements } from "./queries.js";
 import { currentSession } from "./session.js";
 
 const SITE = "https://nasck.vercel.app";
@@ -33,6 +33,23 @@ async function readVisit(db: PainelDb, query: URLSearchParams, response: AuthRes
   response.status(200).json({ ok: true, visit: session[0], pages, events, others });
 }
 
+const MISSING_RELATION = new Set(["42P01", "3F000"]);
+
+/** Contas do Garrafão. Sem a view (Garrafão ainda não criou o esquema), responde disponível = false. */
+async function readAccounts(db: PainelDb, query: URLSearchParams, response: AuthResponse) {
+  const filters = parseFilters(query);
+  if (!filters) return response.status(400).json({ ok: false, erro: "filtros" });
+  try {
+    const rows = await db.read(accountsStatements(filters));
+    const data = Object.fromEntries(ACCOUNTS_KEYS.map((key, index) => [key, rows[index] ?? []]));
+    response.status(200).json({ ok: true, available: true, ...data });
+  } catch (error) {
+    const code = (error as { code?: unknown } | null)?.code;
+    if (typeof code === "string" && MISSING_RELATION.has(code)) return response.status(200).json({ ok: true, available: false });
+    throw error;
+  }
+}
+
 async function readTags(db: PainelDb, response: AuthResponse) {
   const [tags] = await db.read([TAGS_STATEMENT]);
   response.status(200).json({ ok: true, tags });
@@ -51,7 +68,7 @@ async function createTag(db: PainelDb, request: AuthRequest, response: AuthRespo
 }
 
 /**
- * GET /api/painel/dados?vista=resumo|visita|etiquetas e POST ?vista=etiquetas.
+ * GET /api/painel/dados?vista=resumo|visita|etiquetas|contas e POST ?vista=etiquetas.
  * Tudo exige a sessão do dono; sem ela, 401 e nenhum dado.
  */
 export function createDataHandler(db: () => PainelDb | null) {
@@ -66,13 +83,14 @@ export function createDataHandler(db: () => PainelDb | null) {
       response.setHeader("Allow", "GET, POST");
       return response.status(405).json({ ok: false });
     }
-    if (!["resumo", "visita", "etiquetas"].includes(view)) return response.status(400).json({ ok: false, erro: "vista" });
+    if (!["resumo", "visita", "etiquetas", "contas"].includes(view)) return response.status(400).json({ ok: false, erro: "vista" });
     const database = db();
     if (!database) return response.status(503).json({ ok: false, erro: "banco" });
     try {
       if (write) return await createTag(database, request, response);
       if (view === "visita") return await readVisit(database, query, response);
       if (view === "etiquetas") return await readTags(database, response);
+      if (view === "contas") return await readAccounts(database, query, response);
       return await readSummary(database, query, response);
     } catch (error) {
       console.error(`[api/painel/dados] db failure: ${error instanceof Error ? error.message : String(error)}`);

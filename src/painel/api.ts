@@ -140,3 +140,33 @@ export const createTag = (label: string, note: string) =>
   });
 
 export const logout = () => fetch("/api/painel/logout", { method: "POST", credentials: "same-origin" });
+
+export interface AccountRow {
+  id: string;
+  display: string;
+  account_kind: string;
+  google_name: string | null;
+  google_picture: string | null;
+  created_at: string;
+  last_seen_at: string | null;
+  last_device: string | null;
+  last_login_method: string | null;
+  challenges_played: number;
+  challenges_solved: number;
+  groups: number;
+}
+
+export interface AccountsTotals {
+  total: number;
+  google: number;
+  passkey: number;
+  anonymous: number;
+  new_in_period: number;
+  active_7d: number;
+}
+
+export type AccountsData =
+  | { available: false }
+  | { available: true; totals: AccountsTotals[]; kinds: Count[]; accounts: AccountRow[] };
+
+export const fetchAccounts = (query: string) => request<AccountsData>(`${DATA}?vista=contas&${query}`);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Accounts } from "./Accounts";
 import { fetchSummary, Unauthorized, type Summary } from "./api";
 import { BarList } from "./BarList";
 import { DailyChart } from "./DailyChart";
@@ -196,6 +197,7 @@ export function Dashboard({ login, onLogout }: { login: string; onLogout: () => 
 
         {data && <Pages data={data} />}
         {data && <Events data={data} />}
+        <Accounts query={apiQuery(filters)} reload={reload} />
 
         <section className="pn-card pn-wide" aria-labelledby="pn-visits-title">
           <h2 className="pn-h" id="pn-visits-title">

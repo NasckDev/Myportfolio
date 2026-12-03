@@ -60,6 +60,17 @@ function mockApi(loggedIn: boolean, meStatus = 200) {
       if (input.startsWith("/api/painel/me")) return loggedIn ? json({ ok: true, login: "NasckDev" }) : json({ ok: false }, meStatus);
       if (input.includes("vista=resumo")) return json({ ok: true, ...summary });
       if (input.includes("vista=etiquetas")) return json({ ok: true, tags: [] });
+      if (input.includes("vista=contas"))
+        return json({
+          ok: true,
+          available: true,
+          totals: [{ total: 2, google: 1, passkey: 0, anonymous: 1, new_in_period: 2, active_7d: 2 }],
+          kinds: [{ value: "google", visits: 1 }, { value: "anonymous", visits: 1 }],
+          accounts: [
+            { id: "a1", display: "MaoQuente#0042", account_kind: "google", google_name: "<b>Ana</b>", google_picture: "https://lh3.googleusercontent.com/a/foto", created_at: "2026-12-02T10:00:00Z", last_seen_at: "2026-12-02T12:00:00Z", last_device: "iPhone", last_login_method: "google", challenges_played: 3, challenges_solved: 2, groups: 1 },
+            { id: "a2", display: "TocoSeco#1234", account_kind: "anonymous", google_name: null, google_picture: "https://evil.example/x.png", created_at: "2026-12-02T11:00:00Z", last_seen_at: null, last_device: null, last_login_method: null, challenges_played: 0, challenges_solved: 0, groups: 0 },
+          ],
+        });
       if (input.includes("vista=visita"))
         return json({ ok: true, visit: summary.visits[0], pages: [{ path: "/projetos", at: "2026-12-02T17:33:00Z", engaged_seconds: 120 }], events: [], others: [] });
       return json({ ok: false }, 404);
@@ -101,7 +112,7 @@ describe("painel", () => {
     expect(within(kpis).getByText("3")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^02\/12: 5 visitas \(Portfólio 4, Garrafão 1\)/ })).toBeInTheDocument();
     expect(screen.getByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
-    expect(document.querySelector("img")).toBeNull();
+    expect(document.querySelector('img[src="x"]')).toBeNull();
     expect(screen.getByText("/ → /projetos")).toBeInTheDocument();
   });
 
@@ -123,6 +134,21 @@ describe("painel", () => {
     await user.click(open);
     expect(await screen.findByText("primeira visita", { exact: false })).toBeInTheDocument();
     expect(open).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+describe("contas do Garrafão no painel", () => {
+  it("mostra nome do Google como texto e só foto de googleusercontent", async () => {
+    mockApi(true);
+    render(<PainelApp />);
+    const section = await screen.findByRole("region", { name: "Garrafão: contas" });
+    expect(await within(section).findByText("<b>Ana</b>")).toBeInTheDocument();
+    expect(within(section).getByText("MaoQuente#0042")).toBeInTheDocument();
+    expect(within(section).getByText("TocoSeco#1234")).toBeInTheDocument();
+    const imgs = section.querySelectorAll("img");
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0]).toHaveAttribute("src", "https://lh3.googleusercontent.com/a/foto");
+    expect(section.querySelector("b")).toBeNull();
   });
 });
 

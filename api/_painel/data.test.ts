@@ -164,3 +164,23 @@ test("slug e etiqueta nova", () => {
   assert.equal(parseNewTag({ label: "ok", note: "x".repeat(281) }), null);
   assert.equal(parseNewTag("ok"), null);
 });
+
+test("contas do Garrafão: lê a view com o período, e sem a view responde disponível = false", async () => {
+  const { db, reads } = fakeDb((statements) => statements.map((_, index) => (index === 0 ? [{ total: 2 }] : [])));
+  const response = await call(db, get("/api/painel/dados?vista=contas&de=2026-12-01&ate=2026-12-02"));
+  assert.equal(response.statusCode, 200);
+  const body = response.body as Record<string, unknown>;
+  assert.equal(body.available, true);
+  assert.deepEqual(body.totals, [{ total: 2 }]);
+  assert.deepEqual(reads[0]![0]!.params, ["2026-12-01", "2026-12-02"]);
+  for (const statement of reads[0]!) assert.match(statement.text, /garrafao\.accounts_overview/);
+
+  const missing: PainelDb = { run: async () => undefined, read: async () => Promise.reject(Object.assign(new Error("relation does not exist"), { code: "42P01" })) };
+  const empty = await call(missing, get("/api/painel/dados?vista=contas"));
+  assert.equal(empty.statusCode, 200);
+  assert.deepEqual(empty.body, { ok: true, available: false });
+
+  const broken: PainelDb = { run: async () => undefined, read: async () => Promise.reject(new Error("down")) };
+  assert.equal((await call(broken, get("/api/painel/dados?vista=contas"))).statusCode, 503);
+  assert.equal((await call(db, get("/api/painel/dados?vista=contas", ""))).statusCode, 401);
+});

@@ -120,3 +120,10 @@ button.pn-bar:hover,button.pn-bar:focus-visible{background:var(--soft)}
 .pn-noscript h1{font-stretch:62%; font-weight:800; font-size:clamp(40px,11vw,56px); line-height:.9; text-transform:uppercase}
 .pn-noscript p{color:var(--muted); font-size:16.5px; line-height:1.5}
 .pn-noscript a{color:var(--ink); font-weight:700}
+
+.pn-kpis-inner{margin-bottom:12px}
+.pn-kpis-inner .pn-kpi{background:var(--sheet)}
+.pn-person{display:flex; align-items:center; gap:10px; min-width:200px}
+.pn-person-name{font-weight:650}
+.pn-avatar{width:32px; height:32px; border-radius:50%; flex:none; object-fit:cover; background:var(--soft)}
+.pn-avatar-letter{display:grid; place-items:center; font-weight:750; font-size:14px; color:var(--ink)}
