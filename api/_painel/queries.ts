@@ -175,3 +175,27 @@ export function parseNewTag(body: unknown): { slug: string; label: string; note:
   if (noteGiven && note === null) return null;
   return { slug, label, note };
 }
+
+export const ACCOUNTS_KEYS = ["totals", "kinds", "accounts"] as const;
+
+/** Contas do Garrafão (view somente leitura no mesmo Postgres), com o período dos filtros para "novas". */
+export function accountsStatements(filters: Filters): Statement[] {
+  const range = `created_at >= ($1::date)::timestamp at time zone '${TZ}' and created_at < ($2::date + 1)::timestamp at time zone '${TZ}'`;
+  const period = [filters.from, filters.to];
+  return [
+    {
+      text: `select count(*)::int as total, count(*) filter (where has_google)::int as google, count(*) filter (where passkeys > 0)::int as passkey,
+               count(*) filter (where account_kind = 'anonymous')::int as anonymous, count(*) filter (where ${range})::int as new_in_period,
+               count(*) filter (where last_seen_at >= now() - interval '7 days')::int as active_7d
+             from garrafao.accounts_overview`,
+      params: period,
+    },
+    { text: "select account_kind as value, count(*)::int as visits from garrafao.accounts_overview group by 1 order by 2 desc, 1", params: [] },
+    {
+      text: `select id, display, account_kind, google_name, google_picture, created_at, last_seen_at, last_device, last_login_method,
+               challenges_played, challenges_solved, groups
+             from garrafao.accounts_overview order by last_seen_at desc nulls last, created_at desc limit 300`,
+      params: [],
+    },
+  ];
+}
